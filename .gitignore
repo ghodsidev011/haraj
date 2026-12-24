@@ -1,0 +1,13 @@
+# گودو
+.godot/
+build/
+release/
+*.translation
+
+# سیستم
+.DS_Store
+Thumbs.db
+
+# کلید امضا (هرگز کامیت نشود)
+*.keystore
+*.jks
