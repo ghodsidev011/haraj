@@ -1,7 +1,7 @@
 # حراج — تالار حراج چمدان و انبار
 
 بازی موبایلی فارسی، آفلاین و یک‌نفره با Godot 4.8.
-صاحب پروژه: احسان (استودیو روویا) — **نسخهٔ ۱٫۰٫۰ (versionCode 100)**
+صاحب پروژه: احسان (استودیو روویا) — **نسخهٔ ۱٫۰٫۱ (versionCode 101)**
 
 می‌خری، حراج می‌کنی، می‌بری یا می‌بازی. هر دور ۵ تا ۸ «لات» می‌آید: چمدان سفر، انبار، جعبهٔ
 عتیقه، صندوق امانات، صندوقچهٔ چوبی یا صندوق بار چوبی. هر لات چند ثانیه با سرنخ‌هایش دیده
@@ -52,8 +52,8 @@
   (`tools/bot.tscn`) صحنهٔ واقعی حراج را بازی می‌کند: سیاست معمولی هر ۱۰ فصل را در ۸۰ دور و
   ماهر در ۱۰۲ دور تمام کرد (بدون خطا و بدون ورشکستگی)؛ تازه‌کار همان اوایل گیر می‌کند، چون
   بی‌خیال شدن و ابزار را بلد نیست.
-- **خروجی ریلیز:** نسخهٔ ۱٫۰٫۰ با کلید ریلیز واقعی امضا شده (versionCode 100) و APK در
-  GitHub Release با برچسب `v1.0.0` پیوست است.
+- **خروجی ریلیز:** نسخهٔ ۱٫۰٫۱ با کلید ریلیز واقعی امضا شده (versionCode 101، امضای v1+v2+v3)
+  و APK در GitHub Release با برچسب `v1.0.1` پیوست است.
 
 ## راهنمای کوتاه بازی
 
@@ -154,20 +154,20 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/haraj-release.keystore
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER=haraj
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD='***'
 godot --headless --path . --import
-godot --headless --path . --export-release "Android" release/haraj-1.0.0.apk
+godot --headless --path . --export-release "Android" release/haraj-1.0.1.apk
 ```
 
 ## امضای ریلیز
 
-- پریست خروجی `Android` در `export_presets.cfg` است: بستهٔ `ir.ruvya.haraj`، versionCode 100،
-  version/name `1.0.0`، معماری‌های arm64-v8a و armeabi-v7a.
+- پریست خروجی `Android` در `export_presets.cfg` است: بستهٔ `ir.ruvya.haraj`، versionCode 101،
+  version/name `1.0.1`، معماری‌های arm64-v8a و armeabi-v7a.
 - فایل کلید (`*.keystore`/`*.jks`) و پوشهٔ `release-signing/` در `.gitignore` هستند و هرگز در
   مخزن قرار نمی‌گیرند. رمز کلید فقط در فایل محلی `release-signing/README.txt` (بیرون از مخزن)
   و در متغیرهای محیطی زمان ساخت نگه داشته می‌شود.
 - **مهم:** فایل `release-signing/haraj-release.keystore` را برای به‌روزرسانی‌های بعدی نگه دار؛
   بدون همان کلید، نسخهٔ تازه روی نسخهٔ نصب‌شدهٔ ۱٫۰٫۰ نصب نمی‌شود.
-- بررسی امضا: `apksigner verify --print-certs release/haraj-1.0.0.apk` و
-  `aapt2 dump badging release/haraj-1.0.0.apk`.
+- بررسی امضا: `apksigner verify --print-certs release/haraj-1.0.1.apk`،
+  `unzip -t release/haraj-1.0.1.apk` و `aapt2 dump badging release/haraj-1.0.1.apk`.
 
 ## مجوز و مالکیت
 

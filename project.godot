@@ -8,7 +8,7 @@ config_version=5
 
 config/name="حراج"
 config/description="بازی حراج — مزایدهٔ چمدان و انبار. آفلاین، یک‌نفره، فارسی."
-config/version="1.0.0"
+config/version="1.0.1"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/quit_on_go_back=false
