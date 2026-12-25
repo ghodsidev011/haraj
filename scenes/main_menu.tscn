@@ -1,0 +1,418 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+layout_direction = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.956863, 0.937255, 0.901961, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Content" type="MarginContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="Layout" type="VBoxContainer" parent="Scroll/Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Logo" type="TextureRect" parent="Scroll/Content/Layout/Header"]
+custom_minimum_size = Vector2(74, 74)
+layout_mode = 2
+texture = ExtResource("2_icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBox" type="VBoxContainer" parent="Scroll/Content/Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = -8
+
+[node name="GameTitle" type="Label" parent="Scroll/Content/Layout/Header/TitleBox"]
+layout_mode = 2
+theme_type_variation = &"Display"
+theme_override_font_sizes/font_size = 46
+text = "حراج"
+
+[node name="GameSubtitle" type="Label" parent="Scroll/Content/Layout/Header/TitleBox"]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "تالار حراج: خرید ارزان، فروش گران"
+
+[node name="HelpButton" type="Button" parent="Scroll/Content/Layout/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TabButton"
+theme_override_font_sizes/font_size = 17
+text = "راهنما"
+
+[node name="SettingsButton" type="Button" parent="Scroll/Content/Layout/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 52)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"TabButton"
+theme_override_font_sizes/font_size = 17
+text = "تنظیمات"
+
+[node name="WalletCard" type="PanelContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="WalletLayout" type="VBoxContainer" parent="Scroll/Content/Layout/WalletCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WalletRow" type="HBoxContainer" parent="Scroll/Content/Layout/WalletCard/WalletLayout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CoinsBox" type="VBoxContainer" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="CoinsCaption" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow/CoinsBox"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "موجودی"
+horizontal_alignment = 0
+
+[node name="CoinsValue" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow/CoinsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Money"
+text = "۵۰٬۰۰۰ تومان"
+horizontal_alignment = 0
+
+[node name="Divider" type="VSeparator" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow"]
+layout_mode = 2
+
+[node name="TicketsBox" type="VBoxContainer" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="TicketsCaption" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow/TicketsBox"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "بلیط حراج"
+horizontal_alignment = 0
+
+[node name="TicketsValue" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow/TicketsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Money"
+text = "۳ از ۵"
+horizontal_alignment = 0
+
+[node name="TicketTimer" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/WalletRow/TicketsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "بلیط بعدی: ۳۰:۰۰"
+horizontal_alignment = 0
+
+[node name="ExtraRow" type="HBoxContainer" parent="Scroll/Content/Layout/WalletCard/WalletLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PiggyLabel" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout/ExtraRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "قلک: ۰ تومان"
+horizontal_alignment = 0
+
+[node name="WithdrawPiggyButton" type="Button" parent="Scroll/Content/Layout/WalletCard/WalletLayout/ExtraRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(118, 44)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+theme_override_font_sizes/font_size = 16
+text = "برداشت قلک"
+
+[node name="DebtLabel" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(0.788235, 0.27451, 0.239216, 1)
+text = "قرض وام نجات: ۲۵٬۰۰۰ تومان — ۲۰٪ هر فروش کم می‌شود"
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="VitrineLabel" type="Label" parent="Scroll/Content/Layout/WalletCard/WalletLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(0.662745, 0.411765, 0.101961, 1)
+text = "ویترین: ۱ قلم — ۱۰۰٬۰۰۰ تومان در شروع دور بعد"
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="LevelCard" type="PanelContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"SoftCard"
+
+[node name="LevelRow" type="HBoxContainer" parent="Scroll/Content/Layout/LevelCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LevelLabel" type="Label" parent="Scroll/Content/Layout/LevelCard/LevelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyMedium"
+text = "مرحلهٔ ۱"
+horizontal_alignment = 0
+
+[node name="XPBar" type="ProgressBar" parent="Scroll/Content/Layout/LevelCard/LevelRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 80.0
+value = 0.0
+show_percentage = false
+
+[node name="XPLabel" type="Label" parent="Scroll/Content/Layout/LevelCard/LevelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "۰ از ۱۲۰"
+horizontal_alignment = 2
+
+[node name="StartButton" type="Button" parent="Scroll/Content/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "شروع دور بعد"
+
+[node name="StartHint" type="Label" parent="Scroll/Content/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "هر دور ۱ بلیط • فصل ۱: بازار محله"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="NavGrid" type="GridContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="ChaptersButton" type="Button" parent="Scroll/Content/Layout/NavGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "فصل‌ها"
+
+[node name="AchievementsButton" type="Button" parent="Scroll/Content/Layout/NavGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "فصل‌ها و هدف‌ها"
+
+[node name="CollectionButton" type="Button" parent="Scroll/Content/Layout/NavGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "کلکسیون"
+
+[node name="ShopButton" type="Button" parent="Scroll/Content/Layout/NavGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "فروشگاه"
+
+[node name="ChapterCard" type="PanelContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="ChapterLayout" type="VBoxContainer" parent="Scroll/Content/Layout/ChapterCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ChapterHeader" type="HBoxContainer" parent="Scroll/Content/Layout/ChapterCard/ChapterLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ChapterTitle" type="Label" parent="Scroll/Content/Layout/ChapterCard/ChapterLayout/ChapterHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+text = "فصل ۱: بازار محله"
+horizontal_alignment = 0
+
+[node name="ChapterSubtitle" type="Label" parent="Scroll/Content/Layout/ChapterCard/ChapterLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "اول از همه یاد بگیر چطور قیمت بدهی و ببری. ریسک هنوز کم است."
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="ChapterGoals" type="VBoxContainer" parent="Scroll/Content/Layout/ChapterCard/ChapterLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="ChapterReward" type="Label" parent="Scroll/Content/Layout/ChapterCard/ChapterLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "جایزهٔ فصل: ۲۰٬۰۰۰ تومان + ۱ اشعهٔ ایکس"
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="RivalCard" type="PanelContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"SoftCard"
+
+[node name="RivalLayout" type="VBoxContainer" parent="Scroll/Content/Layout/RivalCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RivalHeader" type="HBoxContainer" parent="Scroll/Content/Layout/RivalCard/RivalLayout"]
+layout_mode = 2
+
+[node name="RivalTitle" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout/RivalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMedium"
+text = "رقیب همیشگی: مشدی رمضون"
+horizontal_alignment = 0
+
+[node name="RivalState" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout/RivalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "هم‌قدم شده‌اید"
+horizontal_alignment = 2
+
+[node name="RivalRow" type="HBoxContainer" parent="Scroll/Content/Layout/RivalCard/RivalLayout"]
+layout_mode = 2
+
+[node name="PlayerStage" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout/RivalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Small"
+text = "تو: مرحلهٔ ۱"
+horizontal_alignment = 0
+
+[node name="RivalStage" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout/RivalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Small"
+text = "مشدی رمضون: مرحلهٔ ۱"
+horizontal_alignment = 2
+
+[node name="RivalHint" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout"]
+layout_mode = 2
+theme_type_variation = &"Tiny"
+theme_override_font_sizes/font_size = 16
+text = "مشدی رمضون کلک‌زن است: تا ۲ بار الکی قیمت را بالا می‌برد و بعد کنار می‌کشد."
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="RivalLast" type="Label" parent="Scroll/Content/Layout/RivalCard/RivalLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "در دور قبل: هنوز دوری بازی نکرده‌ای."
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="RivalsButton" type="Button" parent="Scroll/Content/Layout/RivalCard/RivalLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+theme_type_variation = &"TabButton"
+text = "شناخت رقبا (عادت‌ها و حقه‌ها)"
+
+[node name="MissionsCard" type="PanelContainer" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="MissionsLayout" type="VBoxContainer" parent="Scroll/Content/Layout/MissionsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MissionsHeader" type="HBoxContainer" parent="Scroll/Content/Layout/MissionsCard/MissionsLayout"]
+layout_mode = 2
+
+[node name="MissionsTitle" type="Label" parent="Scroll/Content/Layout/MissionsCard/MissionsLayout/MissionsHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+text = "کارهای امروز"
+horizontal_alignment = 0
+
+[node name="MissionsSub" type="Label" parent="Scroll/Content/Layout/MissionsCard/MissionsLayout/MissionsHeader"]
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "هر روز سه کار تازه"
+horizontal_alignment = 2
+
+[node name="MissionsList" type="VBoxContainer" parent="Scroll/Content/Layout/MissionsCard/MissionsLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FooterLabel" type="Label" parent="Scroll/Content/Layout"]
+layout_mode = 2
+theme_type_variation = &"Tiny"
+text = "آفلاین • ذخیرهٔ خودکار روی گوشی • پول و بلیط فقط داخل بازی است"
+horizontal_alignment = 1

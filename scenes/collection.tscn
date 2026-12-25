@@ -1,0 +1,115 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/collection.gd" id="1_collection"]
+
+[node name="Collection" type="Control"]
+layout_mode = 3
+layout_direction = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_collection")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.956863, 0.937255, 0.901961, 1)
+
+[node name="Content" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 52)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "بازگشت"
+
+[node name="Title" type="Label" parent="Content/Column/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 29
+text = "کلکسیون"
+horizontal_alignment = 1
+
+[node name="CountLabel" type="Label" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"BodyMedium"
+text = "۰ از ۱۲۰"
+horizontal_alignment = 2
+
+[node name="ProgressBar" type="ProgressBar" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+max_value = 80.0
+show_percentage = false
+
+[node name="TabRow" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AllTab" type="Button" parent="Content/Column/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "همه"
+theme_override_font_sizes/font_size = 18
+
+[node name="RareTab" type="Button" parent="Content/Column/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "کمیاب‌ها"
+theme_override_font_sizes/font_size = 18
+
+[node name="HintLabel" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "هر آیتمی که در حراج ببری این‌جا ثبت می‌شود. روی آیتم بزن تا جزئیاتش را ببینی."
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Content/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Grid" type="GridContainer" parent="Content/Column/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3

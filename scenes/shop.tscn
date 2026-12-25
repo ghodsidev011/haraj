@@ -1,0 +1,161 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop.gd" id="1_shop"]
+
+[node name="Shop" type="Control"]
+layout_mode = 3
+layout_direction = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_shop")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.956863, 0.937255, 0.901961, 1)
+
+[node name="Content" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopBar" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 52)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "بازگشت"
+
+[node name="Title" type="Label" parent="Content/Column/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 29
+text = "فروشگاه"
+horizontal_alignment = 1
+
+[node name="CoinsLabel" type="Label" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+theme_type_variation = &"BodyMedium"
+text = "۵۰٬۰۰۰ تومان"
+horizontal_alignment = 2
+
+[node name="NoticeCard" type="PanelContainer" parent="Content/Column"]
+layout_mode = 2
+theme_type_variation = &"GoldCard"
+
+[node name="NoticeLabel" type="Label" parent="Content/Column/NoticeCard"]
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "همه‌چیز با پول داخل بازی خریده می‌شود. پرداخت واقعی وجود ندارد."
+autowrap_mode = 3
+
+[node name="InventoryRow" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TicketsChip" type="PanelContainer" parent="Content/Column/InventoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Chip"
+
+[node name="TicketsLabel" type="Label" parent="Content/Column/InventoryRow/TicketsChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "بلیط: ۳ از ۵"
+horizontal_alignment = 1
+
+[node name="XrayChip" type="PanelContainer" parent="Content/Column/InventoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Chip"
+
+[node name="XrayLabel" type="Label" parent="Content/Column/InventoryRow/XrayChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "اشعهٔ ایکس: ۰"
+horizontal_alignment = 1
+
+[node name="LensChip" type="PanelContainer" parent="Content/Column/InventoryRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Chip"
+
+[node name="LensLabel" type="Label" parent="Content/Column/InventoryRow/LensChip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "ذره‌بین: ۰"
+horizontal_alignment = 1
+
+[node name="PiggyRow" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PiggyLabel" type="Label" parent="Content/Column/PiggyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "قلک: ۰ تومان"
+horizontal_alignment = 0
+
+[node name="WithdrawPiggyButton" type="Button" parent="Content/Column/PiggyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(134, 48)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+theme_override_font_sizes/font_size = 17
+text = "برداشت قلک"
+
+[node name="StatusLabel" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"TealText"
+text = ""
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Content/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ProductsList" type="VBoxContainer" parent="Content/Column/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="FooterLabel" type="Label" parent="Content/Column"]
+layout_mode = 2
+theme_type_variation = &"Tiny"
+text = "پول و بلیط فقط داخل بازی است و ارزش نقدی ندارد."
+horizontal_alignment = 1

@@ -1,0 +1,113 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/progress.gd" id="1_progress"]
+
+[node name="Progress" type="Control"]
+layout_mode = 3
+layout_direction = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_progress")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.956863, 0.937255, 0.901961, 1)
+
+[node name="Content" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TopBar" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackButton" type="Button" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 52)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "بازگشت"
+
+[node name="Title" type="Label" parent="Content/Column/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+theme_override_font_sizes/font_size = 29
+text = "فصل‌ها و هدف‌ها"
+horizontal_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="Content/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_type_variation = &"BodyMedium"
+text = "مرحلهٔ ۱"
+horizontal_alignment = 2
+
+[node name="TabRow" type="HBoxContainer" parent="Content/Column"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ChaptersTab" type="Button" parent="Content/Column/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "فصل‌ها"
+
+[node name="AchievementsTab" type="Button" parent="Content/Column/TabRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TabButton"
+text = "دستاوردها"
+
+[node name="HintLabel" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "فصل بعد وقتی باز می‌شود که فصل قبلی را تمام کنی و مرحله‌ات کافی باشد."
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="StatusLabel" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"TealText"
+text = ""
+horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Content/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Content/Column/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

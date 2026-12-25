@@ -1,0 +1,285 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/auction.gd" id="1_auction"]
+[ext_resource type="Script" path="res://scripts/lot_art.gd" id="2_lotart"]
+
+[node name="Auction" type="Control"]
+layout_mode = 3
+layout_direction = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_auction")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.956863, 0.937255, 0.901961, 1)
+
+[node name="Main" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Main"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="Main/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ExitButton" type="Button" parent="Main/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 52)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "خروج"
+
+[node name="RoundLabel" type="Label" parent="Main/Column/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMedium"
+text = "لات ۱ از ۵"
+horizontal_alignment = 1
+
+[node name="CoinsLabel" type="Label" parent="Main/Column/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"BodyMedium"
+text = "۵۰٬۰۰۰ تومان"
+horizontal_alignment = 2
+
+[node name="Stage" type="Control" parent="Main/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+
+[node name="LotArt" type="Control" parent="Main/Column/Stage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -113.0
+offset_top = -113.0
+offset_right = 113.0
+offset_bottom = 113.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_lotart")
+kind = "suitcase"
+
+[node name="InfoCard" type="PanelContainer" parent="Main/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="InfoLayout" type="VBoxContainer" parent="Main/Column/InfoCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TitleRow" type="HBoxContainer" parent="Main/Column/InfoCard/InfoLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LotTitle" type="Label" parent="Main/Column/InfoCard/InfoLayout/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+text = "چمدان مسافرتی"
+
+[node name="LicenseLabel" type="Label" parent="Main/Column/InfoCard/InfoLayout/TitleRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "ورودی حراج: ۳٬۰۰۰ تومان (با اولین قیمت)"
+horizontal_alignment = 2
+
+[node name="ChipRow" type="HBoxContainer" parent="Main/Column/InfoCard/InfoLayout"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LookChip" type="Label" parent="Main/Column/InfoCard/InfoLayout/ChipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "ظاهر: سالم و خشک"
+horizontal_alignment = 0
+
+[node name="WeightChip" type="Label" parent="Main/Column/InfoCard/InfoLayout/ChipRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "وزن: ۴٫۵ کیلو (متوسط)"
+horizontal_alignment = 2
+
+[node name="LabelRow" type="HBoxContainer" parent="Main/Column/InfoCard/InfoLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LabelText" type="Label" parent="Main/Column/InfoCard/InfoLayout/LabelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyMedium"
+text = "برچسب: «وسایل خانه» از برچسب رسمی انبار"
+autowrap_mode = 3
+horizontal_alignment = 0
+
+[node name="TrustChip" type="Label" parent="Main/Column/InfoCard/InfoLayout/LabelRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "اعتبار برچسب: زیاد"
+horizontal_alignment = 2
+
+[node name="PeekLabel" type="Label" parent="Main/Column/InfoCard/InfoLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+text = "نگاه اول: «یک نگاه از داخل: …»"
+autowrap_mode = 3
+
+[node name="XrayPanel" type="PanelContainer" parent="Main/Column/InfoCard/InfoLayout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"GoldCard"
+
+[node name="XrayList" type="VBoxContainer" parent="Main/Column/InfoCard/InfoLayout/XrayPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="PreviewRow" type="HBoxContainer" parent="Main/Column/InfoCard/InfoLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewLabel" type="Label" parent="Main/Column/InfoCard/InfoLayout/PreviewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Small"
+text = "۴ ثانیه تا شروع حراج…"
+
+[node name="PreviewBar" type="ProgressBar" parent="Main/Column/InfoCard/InfoLayout/PreviewRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 14)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 4.0
+step = 0.01
+value = 4.0
+show_percentage = false
+
+[node name="XrayButton" type="Button" parent="Main/Column/InfoCard/InfoLayout/PreviewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "اشعهٔ ایکس (۱)"
+
+[node name="LensButton" type="Button" parent="Main/Column/InfoCard/InfoLayout/PreviewRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "ذره‌بین (۱)"
+
+[node name="PriceCard" type="PanelContainer" parent="Main/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+
+[node name="PriceLayout" type="VBoxContainer" parent="Main/Column/PriceCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PriceTop" type="HBoxContainer" parent="Main/Column/PriceCard/PriceLayout"]
+layout_mode = 2
+
+[node name="PriceCaption" type="Label" parent="Main/Column/PriceCard/PriceLayout/PriceTop"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "قیمت فعلی"
+horizontal_alignment = 0
+
+[node name="HolderLabel" type="Label" parent="Main/Column/PriceCard/PriceLayout/PriceTop"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+text = "قیمت پایه"
+horizontal_alignment = 2
+
+[node name="PriceLabel" type="Label" parent="Main/Column/PriceCard/PriceLayout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Price"
+text = "۲۵٬۰۰۰ تومان"
+horizontal_alignment = 1
+
+[node name="SubRow" type="HBoxContainer" parent="Main/Column/PriceCard/PriceLayout"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BaseLabel" type="Label" parent="Main/Column/PriceCard/PriceLayout/SubRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Small"
+text = "قیمت پایه: ۲۵٬۰۰۰ تومان"
+horizontal_alignment = 0
+
+[node name="StepLabel" type="Label" parent="Main/Column/PriceCard/PriceLayout/SubRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Small"
+text = "هر پله: ۲٬۰۰۰ تومان"
+horizontal_alignment = 2
+
+[node name="RivalsScroll" type="ScrollContainer" parent="Main/Column/PriceCard/PriceLayout"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RivalsList" type="VBoxContainer" parent="Main/Column/PriceCard/PriceLayout/RivalsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="BidButton" type="Button" parent="Main/Column/PriceCard/PriceLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "قیمت بده"
+
+[node name="PassButton" type="Button" parent="Main/Column/PriceCard/PriceLayout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "بی‌خیال"
