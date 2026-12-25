@@ -1,0 +1,69 @@
+name: release-101
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-101.yml'
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'ghodsidev011/haraj'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch artifacts
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/haraj-1.0.1.apk "https://tmpfiles.org/dl/1798215782.ca088371d77f9b8e/wyAmqaJd780G/haraj-1.0.1.apk"
+          curl -fsSL -o /tmp/src.tar.gz "https://tmpfiles.org/dl/1798215782.89d18f782f0b7da2/wxAkqNJdWvtA/haraj-1.0.1-source.tar.gz"
+          echo "0e38f3c9fd1a1fb05a0d2984a4b506059b2ab1f778ffec251b4723df76ab3bcb  /tmp/haraj-1.0.1.apk" | sha256sum -c -
+          echo "502e95b6ef086d74616fe805bed85a9e3c51ea80049452192fe7eb177a6b0579  /tmp/src.tar.gz" | sha256sum -c -
+      - name: Commit source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tar -xzf /tmp/src.tar.gz -C .
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "نسخهٔ ۱٫۰٫۱ حراج: نسخه ۱۰۱ با امضای کامل v1/v2/v3"
+            git push origin HEAD:main
+          fi
+      - name: Delete old release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete v1.0.0 --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+          git push origin :refs/tags/v1.0.0 || true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git tag -f v1.0.1
+          git push -f origin v1.0.1
+          cat > /tmp/notes.md <<'EOF'
+          نسخهٔ ۱٫۰٫۱ بازی «حراج» — versionCode 101
+
+          - کلید امضا همان کلید ریلیز نسخهٔ ۱٫۰٫۰ است؛ به‌روزرسانی‌های بعدی باید با همین کلید امضا شوند.
+          - APK با هر سه روش امضای اندروید (v1 + v2 + v3) امضا و تأیید شد؛ نسخهٔ ۱٫۰٫۰ فقط v2+v3 داشت.
+          - هم‌ترازی zipalign و سلامت فشرده‌سازی (unzip -t) بررسی شد.
+          - تست‌های خودکار بازی پاس شدند.
+          - نسخهٔ ۱٫۰٫۰ از انتشارات حذف شد.
+
+          فایل: haraj-1.0.1.apk — حجم: 52,481,375 بایت
+          SHA-256: 0e38f3c9fd1a1fb05a0d2984a4b506059b2ab1f778ffec251b4723df76ab3bcb
+          MD5: 34266f1c67a9cf06484f06e0209eb16c
+          EOF
+          gh release create v1.0.1 "/tmp/haraj-1.0.1.apk#haraj-1.0.1.apk" --title "حراج ۱٫۰٫۱" --notes-file /tmp/notes.md -R "$GITHUB_REPOSITORY"
+      - name: Cleanup workflow
+        run: |
+          set -euo pipefail
+          git rm -q .github/workflows/release-101.yml
+          git commit -m "حذف ورک‌فلو موقت انتشار ۱٫۰٫۱"
+          git push origin HEAD:main
+          git tag -f v1.0.1
+          git push -f origin v1.0.1
