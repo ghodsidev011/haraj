@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Attach APK to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PAGE="https://tmpfiles.org/wdAiqFdzg6va/haraj-1.0.0.apk"
+          DL=$(curl -fsSL -A "Mozilla/5.0" "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -1)
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/haraj-1.0.0.apk "$DL"
+          echo "b4bf813e50eab2c944600e9a17c04c5f  /tmp/haraj-1.0.0.apk" | md5sum -c -
+          gh release upload v1.0.0 /tmp/haraj-1.0.0.apk --clobber --repo "${{ github.repository }}"
+      - name: Add source to repository
+        run: |
+          set -euo pipefail
+          PAGE="https://tmpfiles.org/wJAVqgTuEqGW/haraj-1.0.0-source.tar.gz"
+          DL=$(curl -fsSL -A "Mozilla/5.0" "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -1)
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/src.tar.gz "$DL"
+          echo "3f1915d7a1f8dcab3de552894ace1552834063acbe150eb29f36a63e7a014835  /tmp/src.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/src
+          tar -xzf /tmp/src.tar.gz -C /tmp/src
+          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" /tmp/repo
+          cp -a /tmp/src/. /tmp/repo/
+          cd /tmp/repo
+          rm -f .github/workflows/publish.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add full source and screenshots for v1.0.0" || true
+          git push origin HEAD:main
