@@ -16,7 +16,7 @@ signal settings_changed
 signal rivals_changed
 signal orders_changed
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const SAVE_PATH := "user://haraj_save.json"
 const ITEMS_PATH := "res://data/items.json"
 
@@ -48,6 +48,10 @@ const REPAIR_COST_PERCENT := 16                  # هزینهٔ بازسازی �
 const REPAIR_RECOVER_PERCENT := 88               # ارزش لات بازسازی‌شده: ۸۸٪ ارزش اسمی
 const GRUDGE_MAX := 5                            # سقف کینهٔ هر رقیب
 const GRUDGE_STEP := 0.015                       # هر پله کینه: ۱٫۵٪ سقف بالاتر (حداکثر ۷٫۵٪)
+## سرمایهٔ پایه و ضریب ثروت هر رقیب (سرمایهٔ رقیب با فصل فعال بالا می‌رود).
+const RIVAL_BASE_CAPITAL := {"calc": 150000, "hasty": 120000, "trick": 180000, "collector": 300000, "moody": 260000, "whale": 500000}
+const RIVAL_WEALTH_FACTOR := {"calc": 1.2, "hasty": 1.0, "trick": 1.4, "collector": 2.2, "moody": 2.0, "whale": 3.5}
+const RIVAL_OFFER_LIMIT := 3                    # حداکثر پیشنهاد باز رقبا به بازیکن
 const ORDER_SLOTS := 3                           # تعداد سفارش‌های فعال مشتری‌ها
 const ORDER_BONUS_PERCENT := 5                   # پاداش سفارش: ۵٪ سقف ارزش فصل فعال
 const LEVEL_CAP := 30
@@ -136,6 +140,9 @@ var rival_last_round: Dictionary = {}  # آمار رقبا در دور قبل (�
 var orders: Array = []                # سفارش‌های مشتری: [{id, theme, customer, bonus, xp}]
 var order_seq: int = 0
 var rival_grudge: Dictionary = {}     # persona → ۰..۵ (هر چه بیشتر، سقف رقیب بالاتر)
+var rival_state: Dictionary = {}      # persona → {coins, wins, collection, trades, spent}
+var rival_offers: Array = []          # پیشنهادهای باز رقبا به بازیکن: [{id, persona, kind, item_id, price}]
+var rival_offer_seq: int = 0
 var tutorial_seen: bool = false       # آموزش اول بازی یک بار نشان داده می‌شود
 
 # --- وضعیت داخلی ---
@@ -283,6 +290,7 @@ func begin_round() -> bool:
 	tickets -= 1
 	round_pending = true
 	rival_round = {}
+	ensure_rival_economy()
 	tickets_changed.emit()
 	save_game()
 	return true
@@ -294,6 +302,7 @@ func finish_round() -> void:
 		rival_last_round = rival_round.duplicate(true)
 		rival_round = {}
 		rivals_changed.emit()
+	generate_rival_offers(false)
 	if round_pending:
 		round_pending = false
 		save_game()
@@ -578,6 +587,434 @@ func grudge_text(persona: String) -> String:
 	if n <= 0:
 		return "کینه‌ای نیست"
 	return "کینه‌ای: %s از %s" % [Fmt.fa_digits(str(n)), Fmt.fa_digits(str(GRUDGE_MAX))]
+
+
+# ---------------------------------------------------------------- سرمایه، کلکسیون و معاملهٔ رقبا
+
+func _default_rival_state() -> Dictionary:
+	var out := {}
+	for persona in Rivals.PERSONAS:
+		out[persona] = {
+			"coins": int(RIVAL_BASE_CAPITAL.get(persona, 150000)),
+			"wins": 0,
+			"collection": {},
+			"trades": 0,
+			"spent": 0,
+		}
+	return out
+
+
+func _ensure_rival_entry(persona: String) -> Dictionary:
+	if not Rivals.PERSONAS.has(persona):
+		return {}
+	if not rival_state.has(persona) or typeof(rival_state[persona]) != TYPE_DICTIONARY:
+		rival_state[persona] = {
+			"coins": int(RIVAL_BASE_CAPITAL.get(persona, 150000)),
+			"wins": 0,
+			"collection": {},
+			"trades": 0,
+			"spent": 0,
+		}
+	var st: Dictionary = rival_state[persona]
+	for key in ["coins", "wins", "trades", "spent"]:
+		st[key] = maxi(0, int(st.get(key, 0)))
+	if typeof(st.get("collection", null)) != TYPE_DICTIONARY:
+		st["collection"] = {}
+	return st
+
+
+## سرمایهٔ لازمی که هر رقیب در فصل فعال دارد (کف سرمایه).
+func rival_floor(persona: String) -> int:
+	var ch := chapter_def(chapter_active)
+	var max_val := int(ch.get("max_value", 200000))
+	var factor := float(RIVAL_WEALTH_FACTOR.get(persona, 1.2))
+	return maxi(int(RIVAL_BASE_CAPITAL.get(persona, 150000)), int(round(float(max_val) * factor)))
+
+
+## قبل از هر دور، رقیبی که سرمایه‌اش زیر کف فصل است درآمد فروش می‌گیرد تا از حراج عقب نماند.
+func ensure_rival_economy() -> void:
+	var changed := false
+	for persona in Rivals.PERSONAS:
+		var st := _ensure_rival_entry(persona)
+		var floor_now := rival_floor(persona)
+		if int(st["coins"]) < floor_now:
+			st["coins"] = floor_now
+			changed = true
+	if changed:
+		rivals_changed.emit()
+
+
+func rival_state_for(persona: String) -> Dictionary:
+	return _ensure_rival_entry(persona)
+
+
+func rival_capitals() -> Dictionary:
+	var out := {}
+	for persona in Rivals.PERSONAS:
+		out[persona] = int(_ensure_rival_entry(persona)["coins"])
+	return out
+
+
+## رقیب لات را برده: قیمت از سرمایه‌اش کم و آیتم‌ها به کلکسیونش اضافه می‌شود.
+func rival_win_lot(persona: String, price: int, lot_items: Array) -> void:
+	if not Rivals.PERSONAS.has(persona):
+		return
+	var st := _ensure_rival_entry(persona)
+	var paid := mini(maxi(0, price), int(st["coins"]))
+	st["coins"] = int(st["coins"]) - paid
+	st["wins"] = int(st["wins"]) + 1
+	st["spent"] = int(st["spent"]) + paid
+	for it in lot_items:
+		var id := str(it.get("id", ""))
+		if id == "":
+			continue
+		st["collection"][id] = int(st["collection"].get(id, 0)) + 1
+	rivals_changed.emit()
+
+
+func rival_collection_count(persona: String) -> int:
+	var st := _ensure_rival_entry(persona)
+	var n := 0
+	for id in st["collection"]:
+		if items_by_id.has(id):
+			n += int(st["collection"][id])
+	return n
+
+
+func rival_collection_value(persona: String) -> int:
+	var st := _ensure_rival_entry(persona)
+	var total := 0
+	for id in st["collection"]:
+		if items_by_id.has(id):
+			total += int(items_by_id[id]["value"]) * int(st["collection"][id])
+	return total
+
+
+## آیتم‌های کلکسیون یک رقیب: [{id, item, count}]، گران‌ترها اول.
+func rival_collection_items(persona: String) -> Array:
+	var st := _ensure_rival_entry(persona)
+	var out: Array = []
+	for id in st["collection"]:
+		if not items_by_id.has(id) or int(st["collection"][id]) <= 0:
+			continue
+		out.append({"id": str(id), "item": items_by_id[id], "count": int(st["collection"][id])})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["item"]["value"]) > int(b["item"]["value"]))
+	return out
+
+
+## خلاصهٔ خوانای کلکسیون رقیب برای صفحهٔ «شناخت رقبا».
+func rival_collection_text(persona: String, max_names: int = 4) -> String:
+	var entries := rival_collection_items(persona)
+	if entries.is_empty():
+		return "هنوز چیزی نبرده است"
+	var total := 0
+	for e in entries:
+		total += int(e["count"])
+	var parts: Array[String] = []
+	for i in mini(max_names, entries.size()):
+		var e: Dictionary = entries[i]
+		var label := str(e["item"]["name"])
+		if int(e["count"]) > 1:
+			label += " ×%s" % Fmt.fa_digits(str(int(e["count"])))
+		parts.append(label)
+	var more := entries.size() - mini(max_names, entries.size())
+	var suffix := "" if more <= 0 else " و %s قلم دیگر" % Fmt.fa_digits(str(more))
+	return "%s قلم (ارزش %s): %s%s" % [
+		Fmt.fa_digits(str(total)), Fmt.toman(rival_collection_value(persona)), "، ".join(parts), suffix]
+
+
+## آیتم‌های قابل فروش بازیکن: [{id, item, count}]، گران‌ترها اول.
+func player_owned_items() -> Array:
+	var out: Array = []
+	for id in collection:
+		if not items_by_id.has(str(id)) or int(collection[id]) <= 0:
+			continue
+		out.append({"id": str(id), "item": items_by_id[str(id)], "count": int(collection[id])})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["item"]["value"]) > int(b["item"]["value"]))
+	return out
+
+
+## کمترین قیمتی که رقیب برای فروش آیتمش به بازیکن قبول می‌کند.
+func rival_buy_floor(persona: String, item: Dictionary) -> int:
+	var st := _ensure_rival_entry(persona)
+	var interest := Rivals.theme_interest(persona, str(item.get("theme", "")))
+	var grudge := grudge_of(persona)
+	var worth := float(int(item.get("value", 0))) * interest * (1.0 + 0.025 * float(grudge))
+	if int(st["coins"]) < int(float(rival_floor(persona)) * 0.5):
+		worth *= 0.85
+	return maxi(1000, int(round(worth / 1000.0)) * 1000)
+
+
+## بیشترین قیمتی که رقیب برای خرید آیتم از بازیکن می‌دهد.
+func rival_sell_ceiling(persona: String, item: Dictionary) -> int:
+	var st := _ensure_rival_entry(persona)
+	var interest := Rivals.theme_interest(persona, str(item.get("theme", "")))
+	var grudge := grudge_of(persona)
+	var worth := float(int(item.get("value", 0))) * interest * (1.06 - 0.02 * float(grudge))
+	if int(st["collection"].get(str(item.get("id", "")), 0)) > 0:
+		worth *= 0.9
+	var ceiling := maxi(1000, int(round(worth / 1000.0)) * 1000)
+	var max_spend := int(int(st["coins"]) * 0.6)
+	return mini(ceiling, max_spend)
+
+
+## پیشنهاد بازیکن به رقیب: kind="buy" (بازیکن از رقیب می‌خرد) یا "sell" (به رقیب می‌فروشد).
+## roll برای تست (۰ تا ۱)؛ اگر منفی باشد تصادفی است.
+## خروجی: {accepted, applied, reason, reply, persona, kind, item_id, price}
+func propose_trade(persona: String, kind: String, item_id: String, price: int, roll: float = -1.0) -> Dictionary:
+	var base := {"accepted": false, "applied": false, "reason": "", "reply": "", "persona": persona,
+		"kind": kind, "item_id": item_id, "price": price}
+	var item := get_item(item_id)
+	if not Rivals.PERSONAS.has(persona) or not (kind in ["buy", "sell"]) or item.is_empty() or price <= 0:
+		base["reason"] = "invalid"
+		base["reply"] = "این پیشنهاد معتبر نیست."
+		return base
+	var st := _ensure_rival_entry(persona)
+	var item_name := str(item["name"])
+	if kind == "buy":
+		if int(st["collection"].get(item_id, 0)) <= 0:
+			base["reason"] = "no_item"
+			base["reply"] = Rivals.trade_reply(persona, false, "no_item", item_name, price)
+			return base
+		if coins < price:
+			base["reason"] = "player_coins"
+			base["reply"] = "پول کافی نداری؛ این خرید %s می‌خواهد." % Fmt.toman(price)
+			return base
+	else:
+		if int(collection.get(item_id, 0)) <= 0:
+			base["reason"] = "player_no_item"
+			base["reply"] = "این قلم را در کلکسیونت نداری."
+			return base
+
+	var accepted := false
+	var outcome := ""
+	if kind == "buy":
+		var floor_price := rival_buy_floor(persona, item)
+		accepted = price >= floor_price
+		if not accepted:
+			outcome = "low_offer"
+			# پیشنهاد توهین‌آمیز (کمتر از نصف قیمت) کینه‌اش را بیشتر می‌کند.
+			if price * 2 < floor_price:
+				add_grudge(persona, 1)
+	else:
+		var ceiling := rival_sell_ceiling(persona, item)
+		if price > int(st["coins"]):
+			accepted = false
+			outcome = "no_coins"
+		elif price > ceiling or ceiling <= 0:
+			accepted = false
+			outcome = "too_dear"
+			if price > maxi(ceiling * 2, 1000):
+				add_grudge(persona, 1)
+		else:
+			accepted = true
+	if accepted:
+		# گاهی رقیب (مخصوصاً دمدمی) حتی با قیمت خوب حال معامله ندارد؛ اگر قیمت خیلی خوب باشد رد نمی‌کند.
+		var stubborn := 0.20 if persona == "moody" else 0.06
+		var generous := false
+		if kind == "buy":
+			generous = price >= int(float(rival_buy_floor(persona, item)) * 1.15)
+		else:
+			generous = price <= int(float(rival_sell_ceiling(persona, item)) * 0.85)
+		var r := roll if roll >= 0.0 else randf()
+		if not generous and r < stubborn:
+			accepted = false
+			outcome = "not_today"
+	if not accepted:
+		if outcome == "":
+			outcome = "not_today"
+		base["reason"] = outcome
+		base["reply"] = Rivals.trade_reply(persona, false, outcome, item_name, price)
+		base["accepted"] = false
+		base["applied"] = false
+		return base
+
+	# اعمال واقعی معامله
+	if kind == "buy":
+		_drop_rival_item(st, item_id)
+		st["coins"] = int(st["coins"]) + price
+		collection[item_id] = int(collection.get(item_id, 0)) + 1
+		coins -= price
+		outcome = "bought"
+	else:
+		_drop_player_item(item_id)
+		st["collection"][item_id] = int(st["collection"].get(item_id, 0)) + 1
+		st["coins"] = maxi(0, int(st["coins"]) - price)
+		coins += price
+		outcome = "sold"
+	st["trades"] = int(st["trades"]) + 1
+	stats["trades_done"] = int(stats.get("trades_done", 0)) + 1
+	cool_grudge(persona, 1)
+	coins_changed.emit()
+	collection_changed.emit()
+	inventory_changed.emit()
+	rivals_changed.emit()
+	save_game()
+	base["accepted"] = true
+	base["applied"] = true
+	base["reason"] = "accepted"
+	base["reply"] = Rivals.trade_reply(persona, true, outcome, item_name, price)
+	return base
+
+
+func _drop_rival_item(st: Dictionary, item_id: String) -> void:
+	var n := int(st["collection"].get(item_id, 0)) - 1
+	if n <= 0:
+		st["collection"].erase(item_id)
+	else:
+		st["collection"][item_id] = n
+
+
+func _drop_player_item(item_id: String) -> void:
+	var n := int(collection.get(item_id, 0)) - 1
+	if n <= 0:
+		collection.erase(item_id)
+	else:
+		collection[item_id] = n
+
+
+## ساخت پیشنهادهای تازه از طرف رقبا به بازیکن. guaranteed=true یعنی اگر ممکن باشد حداقل یکی می‌سازد.
+func generate_rival_offers(guaranteed: bool = true) -> int:
+	var made := 0
+	var busy := {}
+	for offer in rival_offers:
+		busy[str(offer.get("persona", ""))] = true
+	var personas: Array = Rivals.PERSONAS.keys()
+	for i in range(personas.size() - 1, 0, -1):
+		var j := randi_range(0, i)
+		var tmp: Variant = personas[i]
+		personas[i] = personas[j]
+		personas[j] = tmp
+	for persona_v in personas:
+		if rival_offers.size() >= RIVAL_OFFER_LIMIT:
+			break
+		var persona := str(persona_v)
+		if busy.has(persona):
+			continue
+		var st := _ensure_rival_entry(persona)
+		var rival_items := rival_collection_items(persona)
+		var player_items := player_owned_items()
+		if rival_items.is_empty() and player_items.is_empty():
+			continue
+		var roll := randf()
+		if not (guaranteed and made == 0) and roll > 0.45:
+			continue
+		var kind := "" if not rival_items.is_empty() else "buy"
+		if kind == "":
+			kind = "sell" if player_items.is_empty() else ("buy" if randf() < 0.5 else "sell")
+		if kind == "buy":
+			if player_items.is_empty() or int(st["coins"]) < 5000:
+				continue
+			var pick: Dictionary = player_items[randi_range(0, player_items.size() - 1)]
+			var item: Dictionary = pick["item"]
+			var interest := Rivals.theme_interest(persona, str(item["theme"]))
+			var price := int(round(float(int(item["value"])) * interest * randf_range(0.92, 1.18) * (1.0 + 0.01 * float(grudge_of(persona))) / 1000.0)) * 1000
+			price = clampi(price, 1000, maxi(1000, int(int(st["coins"]) * 0.6)))
+			rival_offer_seq += 1
+			rival_offers.append({"id": rival_offer_seq, "persona": persona, "kind": "buy", "item_id": str(pick["id"]), "price": price})
+			made += 1
+		else:
+			if rival_items.is_empty():
+				continue
+			var pick: Dictionary = rival_items[randi_range(0, rival_items.size() - 1)]
+			var item: Dictionary = pick["item"]
+			var interest := Rivals.theme_interest(persona, str(item["theme"]))
+			var factor := randf_range(1.02, 1.30)
+			if int(st["coins"]) < rival_floor(persona):
+				factor *= 0.9
+			var price := maxi(1000, int(round(float(int(item["value"])) * interest * factor / 1000.0)) * 1000)
+			rival_offer_seq += 1
+			rival_offers.append({"id": rival_offer_seq, "persona": persona, "kind": "sell", "item_id": str(pick["id"]), "price": price})
+			made += 1
+	if made > 0:
+		rivals_changed.emit()
+		save_game()
+	return made
+
+
+## متن خوانای یک پیشنهاد رقیب به بازیکن.
+func rival_offer_text(offer: Dictionary) -> String:
+	var persona := str(offer.get("persona", ""))
+	var item := get_item(str(offer.get("item_id", "")))
+	var name := str(Rivals.PERSONAS.get(persona, {}).get("name", "رقیب"))
+	var item_name := str(item.get("name", "آیتم"))
+	var shown_item := item_name if item_name.contains("«") else "«%s»" % item_name
+	var price := int(offer.get("price", 0))
+	if str(offer.get("kind", "")) == "buy":
+		return "%s می‌خواهد %s را از تو بخرد: %s" % [name, shown_item, Fmt.toman(price)]
+	return "%s %s را به تو می‌فروشد: %s" % [name, shown_item, Fmt.toman(price)]
+
+
+func _find_offer(offer_id: int) -> int:
+	for i in rival_offers.size():
+		if int(rival_offers[i].get("id", -1)) == offer_id:
+			return i
+	return -1
+
+
+## قبول کردن پیشنهاد رقیب. خروجی: {accepted, reply, price, ...}
+func accept_rival_offer(offer_id: int) -> Dictionary:
+	var idx := _find_offer(offer_id)
+	if idx < 0:
+		return {"accepted": false, "reply": "این پیشنهاد دیگر باز نیست."}
+	var offer: Dictionary = rival_offers[idx]
+	var persona := str(offer.get("persona", ""))
+	var kind := str(offer.get("kind", ""))
+	var item_id := str(offer.get("item_id", ""))
+	var price := int(offer.get("price", 0))
+	var item := get_item(item_id)
+	if item.is_empty() or not Rivals.PERSONAS.has(persona):
+		rival_offers.remove_at(idx)
+		save_game()
+		return {"accepted": false, "reply": "این پیشنهاد معتبر نبود."}
+	var st := _ensure_rival_entry(persona)
+	var item_name := str(item["name"])
+	if kind == "buy":
+		# رقیب از بازیکن می‌خرد
+		if int(collection.get(item_id, 0)) <= 0:
+			return {"accepted": false, "reply": "این قلم را دیگر نداری."}
+		if int(st["coins"]) < price:
+			return {"accepted": false, "reply": "%s الان پول کافی ندارد؛ پیشنهادش را رد کن." % str(Rivals.PERSONAS[persona]["name"])}
+		_drop_player_item(item_id)
+		st["collection"][item_id] = int(st["collection"].get(item_id, 0)) + 1
+		st["coins"] = int(st["coins"]) - price
+		coins += price
+		st["trades"] = int(st["trades"]) + 1
+	else:
+		# رقیب به بازیکن می‌فروشد
+		if int(st["collection"].get(item_id, 0)) <= 0:
+			return {"accepted": false, "reply": "این قلم را دیگر ندارد."}
+		if coins < price:
+			return {"accepted": false, "reply": "پول کافی نداری؛ این خرید %s می‌خواهد." % Fmt.toman(price)}
+		_drop_rival_item(st, item_id)
+		collection[item_id] = int(collection.get(item_id, 0)) + 1
+		st["coins"] = int(st["coins"]) + price
+		coins -= price
+		st["trades"] = int(st["trades"]) + 1
+	rival_offers.remove_at(idx)
+	stats["trades_done"] = int(stats.get("trades_done", 0)) + 1
+	cool_grudge(persona, 1)
+	coins_changed.emit()
+	collection_changed.emit()
+	inventory_changed.emit()
+	rivals_changed.emit()
+	save_game()
+	return {"accepted": true, "price": price, "persona": persona, "kind": kind, "item_id": item_id,
+		"reply": Rivals.trade_reply(persona, true, "sold" if kind == "buy" else "bought", item_name, price)}
+
+
+func reject_rival_offer(offer_id: int) -> bool:
+	var idx := _find_offer(offer_id)
+	if idx < 0:
+		return false
+	rival_offers.remove_at(idx)
+	save_game()
+	return true
+
+
+func ensure_rival_offers() -> void:
+	if rival_offers.is_empty():
+		generate_rival_offers(true)
 
 
 func mark_tutorial_seen() -> void:
@@ -1243,6 +1680,9 @@ func _reset_state() -> void:
 	debt = 0
 	vitrine = []
 	collection = {}
+	rival_state = _default_rival_state()
+	rival_offers = []
+	rival_offer_seq = 0
 	stats = {"lots_won": 0, "lots_lost": 0, "total_profit": 0, "best_lot_profit": 0, "worst_lot_loss": 0}
 	xp = 0
 	level = 1
@@ -1295,6 +1735,9 @@ func save_game() -> void:
 		"orders": orders,
 		"order_seq": order_seq,
 		"rival_grudge": rival_grudge,
+		"rival_state": rival_state,
+		"rival_offers": rival_offers,
+		"rival_offer_seq": rival_offer_seq,
 		"tutorial_seen": tutorial_seen,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -1428,6 +1871,42 @@ func _load_save() -> void:
 		for persona in saved_grudge:
 			if Rivals.PERSONAS.has(str(persona)):
 				rival_grudge[str(persona)] = clampi(int(saved_grudge[persona]), 0, GRUDGE_MAX)
+	# سرمایه و کلکسیون رقبا
+	rival_state = _default_rival_state()
+	var saved_rival_state: Variant = data.get("rival_state", {})
+	if typeof(saved_rival_state) == TYPE_DICTIONARY:
+		for persona in saved_rival_state:
+			if not Rivals.PERSONAS.has(str(persona)) or typeof(saved_rival_state[persona]) != TYPE_DICTIONARY:
+				continue
+			var raw_s: Dictionary = saved_rival_state[persona]
+			var st: Dictionary = _ensure_rival_entry(str(persona))
+			st["coins"] = maxi(0, int(raw_s.get("coins", int(st["coins"]))))
+			st["wins"] = maxi(0, int(raw_s.get("wins", 0)))
+			st["trades"] = maxi(0, int(raw_s.get("trades", 0)))
+			st["spent"] = maxi(0, int(raw_s.get("spent", 0)))
+			st["collection"] = {}
+			var saved_col: Variant = raw_s.get("collection", {})
+			if typeof(saved_col) == TYPE_DICTIONARY:
+				for id in saved_col:
+					if items_by_id.has(str(id)) and int(saved_col[id]) > 0:
+						st["collection"][str(id)] = int(saved_col[id])
+	# پیشنهادهای باز رقبا
+	rival_offers = []
+	var saved_offers: Variant = data.get("rival_offers", [])
+	if typeof(saved_offers) == TYPE_ARRAY:
+		for raw_offer in saved_offers:
+			if typeof(raw_offer) != TYPE_DICTIONARY:
+				continue
+			var opersona := str(raw_offer.get("persona", ""))
+			var okind := str(raw_offer.get("kind", ""))
+			var oitem := str(raw_offer.get("item_id", ""))
+			var oprice := int(raw_offer.get("price", 0))
+			if Rivals.PERSONAS.has(opersona) and okind in ["buy", "sell"] and items_by_id.has(oitem) and oprice > 0:
+				rival_offers.append({"id": maxi(1, int(raw_offer.get("id", 0))), "persona": opersona,
+					"kind": okind, "item_id": oitem, "price": oprice})
+	rival_offer_seq = maxi(rival_offer_seq, int(data.get("rival_offer_seq", 0)))
+	for offer in rival_offers:
+		rival_offer_seq = maxi(rival_offer_seq, int(offer["id"]))
 	tutorial_seen = bool(data.get("tutorial_seen", false))
 	# اگر بازی وسط دور بسته شده، بلیط آن دور برمی‌گردد.
 	round_pending = bool(data.get("round_pending", false))
@@ -1462,3 +1941,4 @@ func debug_reset_save() -> void:
 	chapter_changed.emit()
 	achievements_changed.emit()
 	settings_changed.emit()
+	rivals_changed.emit()

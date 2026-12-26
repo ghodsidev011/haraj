@@ -67,8 +67,20 @@ autowrap_mode = 3
 [node name="HintLabel" type="Label" parent="Content/Column"]
 layout_mode = 2
 theme_type_variation = &"Small"
-text = "قبل از شروع دور عادت‌هایشان را ببین: هر کدام سقف، سرعت و حقهٔ خودشان را دارند. کینه‌شان از تو هم این‌جاست."
+text = "وضعیت زندهٔ هر رقیب این‌جاست: سرمایه، بردها، کلکسیون و کینه. با هر رقیب می‌توانی بخری یا بفروشی؛ پیشنهادهای خودشان هم بالای صفحه است."
 horizontal_alignment = 0
+autowrap_mode = 3
+
+[node name="OffersBox" type="VBoxContainer" parent="Content/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TradeStatusLabel" type="Label" parent="Content/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Small"
 autowrap_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="Content/Column"]

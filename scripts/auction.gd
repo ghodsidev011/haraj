@@ -571,7 +571,7 @@ func _start_bidding() -> void:
 	holder = HOLDER_NONE
 	ai_busy = false
 	license_paid = 0
-	rivals = Rivals.build(int(lot["nominal"]), rng, GameState.trickster_level(), chapter, str(lot["container"]), GameState.rival_grudge)
+	rivals = Rivals.build(int(lot["nominal"]), rng, GameState.trickster_level(), chapter, str(lot["container"]), GameState.rival_grudge, GameState.rival_capitals())
 	_preview_row.visible = false
 	_refresh_bidding_ui()
 
@@ -629,7 +629,7 @@ func _on_pass_pressed() -> void:
 	Sfx.play("pass")
 	pass_price = current_price
 	ai_busy = true
-	holder = HOLDER_NONE
+	# صاحب فعلی قیمت را نگه می‌داریم تا اگر رقبا تا آخر ادامه دهند، همان برنده حساب شود.
 	GameState.record_event("lot_passed")
 	_refresh_bidding_ui()
 
@@ -646,6 +646,8 @@ func _on_pass_pressed() -> void:
 
 
 ## یک نوبت به همهٔ رقبای فعال (به‌جز صاحب فعلی پیشنهاد) می‌دهد.
+## رفتار هر رقیب هر لات فرق دارد: چند نوبت صبر می‌کند، فقط تا سقف تعداد پیشنهادش ادامه می‌دهد،
+## شانس ول کردن دارد، پرش قیمتش عوض می‌شود و کلک‌زن گاهی بلوف می‌زند و گاهی نه.
 func _run_ai_cycle() -> void:
 	var token := turn_token
 	var skip_index: int = holder if holder >= 0 else -99
@@ -657,6 +659,21 @@ func _run_ai_cycle() -> void:
 		await get_tree().create_timer(AI_DELAY).timeout
 		if token != turn_token or phase != Phase.BIDDING:
 			return
+		# چند نوبت اول ممکن است تماشا کند.
+		if int(rival.get("skip_cycles", 0)) > 0:
+			rival["skip_cycles"] = int(rival["skip_cycles"]) - 1
+			_refresh_bidding_ui()
+			continue
+		var bids_now := int(rival["bids"])
+		# بی‌حوصله شدن: حتی زیر سقف هم ول می‌کند.
+		var tired := bids_now >= int(rival.get("max_bids", 99))
+		if not tired and bids_now > 0 and rng.randf() < float(rival.get("quit_chance", 0.0)):
+			tired = true
+		if tired:
+			_drop_rival(rival)
+			Sfx.play("pass", -14.0)
+			_refresh_bidding_ui()
+			continue
 		var next_price := current_price + step
 		var cap := int(rival["cap"])
 		var jump := 1
@@ -665,8 +682,8 @@ func _run_ai_cycle() -> void:
 		next_price = current_price + step * jump
 		var can_bid := next_price <= cap
 		var is_bluff := false
-		if not can_bid and rival["persona"] == "trick" and int(rival["bluff_left"]) > 0:
-			# مشدی رمضون چند بار الکی بالاتر از سقفش پیشنهاد می‌دهد تا بازیکن را بترساند.
+		if not can_bid and rival["persona"] == "trick" and int(rival.get("bluff_left", 0)) > 0 and rng.randf() < float(rival.get("bluff_odds", 0.75)):
+			# مشدی رمضون بعضی لات‌ها الکی بالاتر از سقفش قیمت می‌دهد تا بازیکن را بترساند.
 			next_price = current_price + step
 			can_bid = true
 			is_bluff = true
@@ -682,10 +699,14 @@ func _run_ai_cycle() -> void:
 				rival["jumped"] = int(rival["jumped"]) + 1
 			Sfx.play("bid", -9.0)
 		else:
-			rival["active"] = false
-			rival["last_bid"] = 0
+			_drop_rival(rival)
 			Sfx.play("pass", -14.0)
 		_refresh_bidding_ui()
+
+
+func _drop_rival(rival: Dictionary) -> void:
+	rival["active"] = false
+	rival["last_bid"] = 0
 
 
 func _active_rival_count() -> int:
@@ -793,6 +814,15 @@ func _make_rival_row(rival: Dictionary) -> Control:
 	hobby_label.add_theme_font_size_override("font_size", 16)
 	hobby_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	names.add_child(hobby_label)
+	var rival_persona := str(rival["persona"])
+	var rival_st := GameState.rival_state_for(rival_persona)
+	var wealth_label := _make_label("سرمایه: %s  •  بردها: %s  •  کلکسیون: %s قلم" % [
+		Fmt.toman(int(rival_st["coins"])), Fmt.fa_digits(str(int(rival_st["wins"]))),
+		Fmt.fa_digits(str(GameState.rival_collection_count(rival_persona)))], &"Tiny")
+	wealth_label.add_theme_font_size_override("font_size", 15)
+	wealth_label.add_theme_color_override("font_color", MUTED)
+	wealth_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	names.add_child(wealth_label)
 	if int(rival.get("grudge", 0)) > 0:
 		var grudge_label := _make_label("کینه‌ای (%s از %s) — سقفش بالاتر رفته" % [
 			Fmt.fa_digits(str(int(rival["grudge"]))), Fmt.fa_digits(str(GameState.GRUDGE_MAX))], &"Tiny")
@@ -863,6 +893,8 @@ func _finish_loss(winner: Variant) -> void:
 	var winner_persona := str(winner.get("persona", "")) if winner != null else ""
 	if winner_persona != "":
 		GameState.cool_grudge(winner_persona, 1)
+		# سرمایهٔ رقیب برنده کم و آیتم‌ها به کلکسیونش اضافه می‌شود.
+		GameState.rival_win_lot(winner_persona, current_price if winner != null else 0, lot["items"])
 	GameState.note_rival_lot(rivals, winner_persona, current_price if winner != null else 0)
 	var loss_result := GameState.complete_lot_loss(trickster_won, license_paid, chapter_id)
 	round_losses += 1

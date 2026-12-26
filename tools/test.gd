@@ -38,6 +38,8 @@ func _run() -> void:
 	_test_loss_bankruptcy_debt()
 	_test_achievements()
 	_test_rivals()
+	_test_rival_economy_and_trades()
+	await _test_rival_behavior_variety()
 	await _test_lot_generation_and_auction()
 	await _test_ui_smoke()
 
@@ -680,7 +682,8 @@ func _test_rivals() -> void:
 		check(int(rival["cap"]) > 0 and int(rival["cap"]) < 110000, "سقف رقیب در بازهٔ معقول")
 		if rival["is_trickster"]:
 			has_trick = true
-			check(int(rival["bluff_left"]) >= 1 and int(rival["bluff_left"]) <= 2, "کلک‌زن ۱ تا ۲ پیشنهاد الکی دارد")
+			check(int(rival["bluff_left"]) >= 0 and int(rival["bluff_left"]) <= 2, "کلک‌زن ۰ تا ۲ پیشنهاد الکی دارد")
+		check(int(rival["max_bids"]) >= 1 and float(rival["quit_chance"]) >= 0.0 and int(rival["skip_cycles"]) >= 0, "هر رقیب بازهٔ رفتار خودش را دارد")
 	check(has_trick, "مشدی رمضون همیشه هست")
 	var probe := {"active": true, "bids": 0, "cap": 100, "jumped": 0}
 	check(Rivals.state_text(probe, 50) == "تماشاگر", "رقیب بی‌پیشنهاد تماشاگر است")
@@ -750,6 +753,195 @@ func _test_rivals() -> void:
 				whale_in_ch7 = true
 	check(not whale_in_ch7, "در فصل ۷ حاج قنبر نیست")
 	check(Rivals.PERSONAS["whale"]["bluff"] == 0 and Rivals.PERSONAS["whale"]["cap_max"] <= 0.86, "حاج قنبر بلوف نمی‌زند و سقفش از ۸۶٪ بیشتر نیست")
+	# تنوع رفتار: تعداد پیشنهاد، شانس ول کردن، صبر اول و سقف هر رقیب بین لات‌ها عوض می‌شود.
+	var bid_sets := {}
+	var quit_sets := {}
+	var skip_sets := {}
+	var cap_sets := {}
+	var bluff_sets := {}
+	for i in 120:
+		for rival in Rivals.build(2000000, rng, 2, chapter6, "chest"):
+			var p := str(rival["persona"])
+			if not bid_sets.has(p):
+				bid_sets[p] = {}
+				quit_sets[p] = {}
+				skip_sets[p] = {}
+				cap_sets[p] = {}
+				bluff_sets[p] = {}
+			bid_sets[p][int(rival["max_bids"])] = true
+			quit_sets[p][snappedf(float(rival["quit_chance"]), 0.01)] = true
+			skip_sets[p][int(rival["skip_cycles"])] = true
+			cap_sets[p][int(rival["cap"])] = true
+			bluff_sets[p][int(rival["bluff_left"])] = true
+	check(bid_sets["trick"].size() >= 3 and bid_sets["calc"].size() >= 3, "تعداد پیشنهاد هر رقیب هر لات عوض می‌شود")
+	check(quit_sets["hasty"].size() >= 3 and quit_sets["moody"].size() >= 5, "شانس ول کردن رقبا ثابت نیست")
+	check(skip_sets["trick"].size() >= 2, "زمان ورود رقیب به حراج ثابت نیست")
+	check(cap_sets["calc"].size() > 50 and cap_sets["trick"].size() > 50, "سقف رقیب هر لات کمی جابه‌جا می‌شود")
+	check(bluff_sets["trick"].has(0) and bluff_sets["trick"].has(1) and bluff_sets["trick"].has(2), "کلک‌زن گاهی بلوف نمی‌زند، گاهی یک و گاهی دو بار")
+	# سرمایهٔ کم، سقف رقیب را پایین می‌آورد
+	var poor := Rivals.build(2000000, rng, 1, chapter1, "suitcase", {}, {"trick": 50000})
+	for rival in poor:
+		if rival["persona"] == "trick":
+			check(int(rival["cap"]) <= int(50000 * 0.9) + 1, "سقف رقیب از سرمایه‌اش بیشتر نمی‌شود")
+
+
+func _test_rival_economy_and_trades() -> void:
+	print("[rival economy & trades]")
+	GameState.debug_reset_save()
+	check(GameState.rival_collection_count("collector") == 0 and int(GameState.rival_state_for("collector")["coins"]) > 0, "هر رقیب سرمایه و کلکسیون دارد")
+	var whale_c1 := int(GameState.rival_state_for("whale")["coins"])
+	GameState.chapter_active = 10
+	GameState.ensure_rival_economy()
+	var whale_c10 := int(GameState.rival_state_for("whale")["coins"])
+	check(whale_c10 > whale_c1 * 10, "سرمایهٔ رقیب با فصل بالا می‌رود")
+	# برد رقیب: سرمایه کم و کلکسیون زیاد می‌شود
+	GameState.debug_reset_save()
+	var trick_st := GameState.rival_state_for("trick")
+	var trick_coins_before := int(trick_st["coins"])
+	var item_gram := GameState.get_item("gramophone")
+	GameState.rival_win_lot("trick", 50000, [item_gram])
+	check(int(trick_st["coins"]) == trick_coins_before - 50000 and int(trick_st["wins"]) == 1, "برد لات سرمایهٔ رقیب را کم و بردش را زیاد کرد")
+	check(GameState.rival_collection_count("trick") == 1 and GameState.rival_collection_text("trick").contains(str(item_gram["name"])), "آیتم برده‌شده در کلکسیون رقیب است")
+	GameState.rival_win_lot("trick", 999999999, [item_gram])
+	check(int(trick_st["coins"]) == 0, "سرمایهٔ رقیب منفی نمی‌شود")
+
+	# --- بازیکن از رقیب می‌خرد
+	GameState.debug_reset_save()
+	GameState.coins = 5000000
+	var gram := GameState.get_item("gramophone")
+	var coll_st := GameState.rival_state_for("collector")
+	coll_st["collection"]["gramophone"] = 1
+	var floor_price := GameState.rival_buy_floor("collector", gram)
+	var coll_coins_before := int(coll_st["coins"])
+	var low_offer := GameState.propose_trade("collector", "buy", "gramophone", maxi(1000, floor_price - 50000), 0.9)
+	check(not bool(low_offer["accepted"]) and not bool(low_offer["applied"]), "پیشنهاد کم برای خرید از رقیب رد شد")
+	check(str(low_offer["reply"]).length() > 5, "رقیب پاسخ رد را با لحن خودش داد")
+	check(int(coll_st["collection"].get("gramophone", 0)) == 1 and not bool(low_offer["applied"]), "رد شدن پیشنهاد کلکسیون رقیب را عوض نکرد")
+	var fair_buy := GameState.propose_trade("collector", "buy", "gramophone", floor_price + 50000, 0.9)
+	check(bool(fair_buy["accepted"]) and bool(fair_buy["applied"]), "پیشنهاد منصفانه برای خرید از رقیب قبول شد")
+	check(GameState.owned_count("gramophone") == 1 and GameState.coins == 5000000 - (floor_price + 50000), "آیتم به کلکسیون بازیکن رفت و پول از حسابش کم شد")
+	check(int(coll_st["collection"].get("gramophone", 0)) == 0 and int(coll_st["coins"]) == coll_coins_before + floor_price + 50000, "پول به رقیب رسید و آیتم از کلکسیونش رفت")
+	var no_item := GameState.propose_trade("collector", "buy", "gramophone", floor_price + 50000, 0.9)
+	check(not bool(no_item["accepted"]) and str(no_item["reason"]) == "no_item", "خرید قلمی که رقیب ندارد رد می‌شود")
+
+	# --- بازیکن به رقیب می‌فروشد
+	GameState.debug_reset_save()
+	GameState.coins = 50000
+	GameState.collection["gramophone"] = 1
+	var whale_st := GameState.rival_state_for("whale")
+	var ceiling := GameState.rival_sell_ceiling("whale", gram)
+	var whale_coins_before := int(whale_st["coins"])
+	var dear_offer := GameState.propose_trade("whale", "sell", "gramophone", ceiling + 100000, 0.9)
+	check(not bool(dear_offer["accepted"]) and GameState.owned_count("gramophone") == 1, "فروش گران‌تر از سقف رقیب رد شد")
+	var fair_sell := GameState.propose_trade("whale", "sell", "gramophone", ceiling - 10000, 0.9)
+	check(bool(fair_sell["accepted"]), "فروش با قیمت مناسب به رقیب قبول شد")
+	check(GameState.owned_count("gramophone") == 0 and GameState.coins == 50000 + ceiling - 10000, "پول به بازیکن رسید و آیتم از کلکسیونش رفت")
+	check(int(whale_st["collection"].get("gramophone", 0)) == 1 and int(whale_st["coins"]) == whale_coins_before - (ceiling - 10000), "آیتم به کلکسیون رقیب رفت و پولش کم شد")
+	GameState.collection["gramophone"] = 1
+	whale_st["coins"] = 1000
+	var broke_offer := GameState.propose_trade("whale", "sell", "gramophone", 5000, 0.9)
+	check(not bool(broke_offer["accepted"]) and str(broke_offer["reason"]) == "no_coins", "رقیب بی‌پول خرید را رد می‌کند")
+
+	# --- پیشنهاد رقیب به بازیکن
+	GameState.debug_reset_save()
+	GameState.coins = 50000000
+	GameState.collection["gramophone"] = 1
+	GameState.rival_state_for("trick")["collection"]["gramophone"] = 1
+	var made := GameState.generate_rival_offers(true)
+	check(made >= 1 and not GameState.rival_offers.is_empty(), "رقیب پیشنهاد معامله به بازیکن داد")
+	var first_offer: Dictionary = GameState.rival_offers[0]
+	check(int(first_offer["price"]) > 0 and GameState.rival_offer_text(first_offer).contains("تومان"), "پیشنهاد قیمت دارد و خواناست")
+	var before_offers := GameState.rival_offers.size()
+	var rejected := GameState.reject_rival_offer(int(first_offer["id"]))
+	check(rejected and GameState.rival_offers.size() == before_offers - 1, "رد کردن پیشنهاد رقیب کار کرد")
+	GameState.rival_offers = []
+	GameState.generate_rival_offers(true)
+	var offer: Dictionary = GameState.rival_offers[0]
+	var offer_persona := str(offer["persona"])
+	var offer_kind := str(offer["kind"])
+	var offer_item := str(offer["item_id"])
+	var offer_price := int(offer["price"])
+	var p_coins_before := GameState.coins
+	var p_owned_before := GameState.owned_count(offer_item)
+	var r_coins_before := int(GameState.rival_state_for(offer_persona)["coins"])
+	var r_owned_before := int(GameState.rival_state_for(offer_persona)["collection"].get(offer_item, 0))
+	var accepted_offer := GameState.accept_rival_offer(int(offer["id"]))
+	check(bool(accepted_offer.get("accepted", false)), "قبول کردن پیشنهاد رقیب کار کرد")
+	if offer_kind == "buy":
+		check(GameState.coins == p_coins_before + offer_price and GameState.owned_count(offer_item) == p_owned_before - 1, "خرید رقیب پول به بازیکن داد و آیتم را برداشت")
+		check(int(GameState.rival_state_for(offer_persona)["coins"]) == r_coins_before - offer_price and int(GameState.rival_state_for(offer_persona)["collection"].get(offer_item, 0)) == r_owned_before + 1, "سرمایه و کلکسیون رقیب در خرید درست عوض شد")
+	else:
+		check(GameState.coins == p_coins_before - offer_price and GameState.owned_count(offer_item) == p_owned_before + 1, "خرید از رقیب پول کم کرد و آیتم به کلکسیون رسید")
+		check(int(GameState.rival_state_for(offer_persona)["coins"]) == r_coins_before + offer_price and int(GameState.rival_state_for(offer_persona)["collection"].get(offer_item, 0)) == r_owned_before - 1, "سرمایه و کلکسیون رقیب در فروش درست عوض شد")
+	var still_open := false
+	for open_offer in GameState.rival_offers:
+		if int(open_offer["id"]) == int(offer["id"]):
+			still_open = true
+	check(not still_open, "پیشنهاد قبول‌شده از فهرست برداشته شد")
+	# ذخیره و بازیابی سرمایه، کلکسیون و پیشنهادها
+	GameState.rival_state_for("calc")["collection"]["samovar_kochak"] = 2
+	GameState.generate_rival_offers(true)
+	GameState.save_game()
+	var state_snap := str(GameState.rival_state)
+	var offers_snap := str(GameState.rival_offers)
+	GameState._reset_state()
+	GameState._load_save()
+	check(str(GameState.rival_state) == state_snap, "سرمایه و کلکسیون رقبا در ذخیره می‌ماند")
+	check(str(GameState.rival_offers) == offers_snap, "پیشنهادهای رقبا در ذخیره می‌مانند")
+	GameState.debug_reset_save()
+
+
+func _test_rival_behavior_variety() -> void:
+	print("[rival behavior]")
+	GameState.debug_reset_save()
+	GameState.coins = 5000000
+	GameState.tickets = 5
+	for c in range(1, 6):
+		GameState.chapter_done[str(c)] = true
+	GameState.chapter_active = 6
+	var packed: PackedScene = load("res://scenes/auction.tscn")
+	var auction = packed.instantiate()
+	add_child(auction)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var prev_scale := Engine.time_scale
+	Engine.time_scale = 12.0
+	var trick_bids := {}
+	var trick_bluffs := 0
+	var trick_wins := 0
+	var winners := {}
+	var lots_seen := 0
+	for i in 6:
+		auction._start_lot(i % auction.lots.size())
+		auction._start_bidding()
+		await auction._on_pass_pressed()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		lots_seen += 1
+		for rival in auction.rivals:
+			if str(rival["persona"]) == "trick":
+				trick_bids[int(rival["bids"])] = true
+				trick_bluffs += int(rival["bluffed"])
+				if auction.last_result.get("winner") != null and str(auction.last_result["winner"].get("persona", "")) == "trick":
+					trick_wins += 1
+		var w: Variant = auction.last_result.get("winner")
+		if w != null:
+			var wp := str(w.get("persona", ""))
+			winners[wp] = int(winners.get(wp, 0)) + 1
+	Engine.time_scale = prev_scale
+	check(lots_seen == 6, "شش لات بدون بازیکن تمام شد")
+	check(trick_bids.size() >= 2, "تعداد پیشنهادهای کلک‌زن در لات‌ها یکی نیست (%s)" % str(trick_bids.keys()))
+	check(trick_wins < lots_seen, "کلک‌زن همیشه برندهٔ آخر نمی‌شود")
+	check(winners.size() >= 2, "برندهٔ لات‌ها بین رقبا پخش شد (%s)" % str(winners.keys()))
+	var any_state := false
+	for persona in Rivals.PERSONAS:
+		if int(GameState.rival_state_for(persona)["wins"]) > 0:
+			any_state = true
+	check(any_state, "برد رقبا در سرمایه و کلکسیونشان ثبت شد")
+	auction.queue_free()
+	await get_tree().process_frame
+	GameState.cancel_round()
+	GameState.debug_reset_save()
 
 
 func _test_lot_generation_and_auction() -> void:
@@ -1049,11 +1241,55 @@ func _test_ui_smoke() -> void:
 
 	# --- صفحهٔ رقبا و فصل‌ها
 	GameState.player_wins = 10
+	GameState.coins = 500000
+	GameState.rival_state_for("trick")["collection"]["samovar_kochak"] = 1
+	GameState.save_game()
 	var rivals_page = load("res://scenes/rivals.tscn").instantiate()
 	add_child(rivals_page)
 	await get_tree().process_frame
+	await get_tree().process_frame
 	check(rivals_page.get_node("%List").get_child_count() == 6, "صفحهٔ رقبا شش رقیب دارد")
 	check(rivals_page.get_node("%StageLabel").text.contains("مرحلهٔ تو: ۴"), "مرحلهٔ بازیکن در صفحهٔ رقبا با منو یکی است")
+	# وضعیت زنده: سرمایه و کلکسیون رقیب در کارت هست
+	var card_trick: Node = rivals_page.get_node("%List").get_node_or_null("Rival_trick")
+	check(card_trick != null, "کارت رقیب همیشگی ساخته شد")
+	var coins_label := rivals_page.find_child("Coins_trick", true, false) as Label
+	check(coins_label != null and coins_label.text == Fmt.toman(int(GameState.rival_state_for("trick")["coins"])), "سرمایهٔ فعلی رقیب در کارتش نوشته می‌شود")
+	var col_label := rivals_page.find_child("Collection_trick", true, false) as Label
+	check(col_label != null and col_label.text.contains("سماور"), "کلکسیون رقیب در کارتش نشان داده می‌شود")
+	# معامله: خرید از رقیب از داخل صفحه
+	var samovar := GameState.get_item("samovar_kochak")
+	rivals_page._open_trade("trick", "buy")
+	check(rivals_page._trade_overlay != null and rivals_page._trade_item_id == "samovar_kochak", "پنجرهٔ خرید از رقیب باز شد")
+	check(rivals_page._trade_price == GameState.rival_buy_floor("trick", samovar), "قیمت پیش‌فرض از قیمت خود رقیب می‌آید")
+	rivals_page._select_for_test("samovar_kochak", GameState.rival_buy_floor("trick", samovar) + 20000)
+	rivals_page._submit_trade()
+	await get_tree().process_frame
+	check(rivals_page._trade_overlay == null and GameState.owned_count("samovar_kochak") == 1, "خرید از رقیب از صفحه انجام شد")
+	coins_label = rivals_page.find_child("Coins_trick", true, false) as Label
+	check(coins_label != null and coins_label.text == Fmt.toman(int(GameState.rival_state_for("trick")["coins"])), "سرمایهٔ رقیب بعد از معامله در کارتش تازه شد")
+	# فروش به رقیب از داخل صفحه
+	rivals_page._open_trade("trick", "sell")
+	check(rivals_page._trade_overlay != null and rivals_page._trade_item_id == "samovar_kochak", "پنجرهٔ فروش به رقیب باز شد")
+	var sell_price := maxi(1000, GameState.rival_sell_ceiling("trick", samovar) - 10000)
+	rivals_page._select_for_test("samovar_kochak", sell_price)
+	rivals_page._submit_trade()
+	await get_tree().process_frame
+	check(rivals_page._trade_overlay == null and GameState.owned_count("samovar_kochak") == 0, "فروش به رقیب از صفحه انجام شد")
+	# پیشنهاد رقیب به بازیکن: قبول و رد از صفحه
+	GameState.collection["samovar_kochak"] = 1
+	GameState.rival_offers = [{"id": 778, "persona": "calc", "kind": "buy", "item_id": "samovar_kochak", "price": 120000}]
+	rivals_page._refresh()
+	check(rivals_page.get_node("%OffersBox").get_child_count() >= 2, "پیشنهاد رقیب در بالای صفحه نشان داده شد")
+	var offer_coins_before := GameState.coins
+	rivals_page._on_offer_accept(778)
+	await get_tree().process_frame
+	check(GameState.coins == offer_coins_before + 120000 and GameState.rival_offers.is_empty(), "قبول پیشنهاد رقیب از صفحه پول را داد")
+	GameState.rival_offers = [{"id": 779, "persona": "calc", "kind": "buy", "item_id": "samovar_kochak", "price": 120000}]
+	rivals_page._refresh()
+	rivals_page._on_offer_reject(779)
+	await get_tree().process_frame
+	check(GameState.rival_offers.is_empty(), "رد پیشنهاد رقیب از صفحه کار کرد")
 	rivals_page.queue_free()
 	await get_tree().process_frame
 	var prog = load("res://scenes/progress.tscn").instantiate()
