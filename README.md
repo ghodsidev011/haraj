@@ -1,7 +1,7 @@
 # حراج — تالار حراج چمدان و انبار
 
 بازی موبایلی فارسی، آفلاین و یک‌نفره با Godot 4.8.
-صاحب پروژه: احسان (استودیو روویا) — **نسخهٔ ۱٫۰٫۱ (versionCode 101)**
+صاحب پروژه: احسان (استودیو روویا) — **نسخهٔ ۱٫۰٫۲ (versionCode 102)**
 
 می‌خری، حراج می‌کنی، می‌بری یا می‌بازی. هر دور ۵ تا ۸ «لات» می‌آید: چمدان سفر، انبار، جعبهٔ
 عتیقه، صندوق امانات، صندوقچهٔ چوبی یا صندوق بار چوبی. هر لات چند ثانیه با سرنخ‌هایش دیده
@@ -23,6 +23,16 @@
 ![فصل‌ها و هدف‌ها](docs/screenshots/04_chapters.png)
 ![کلکسیون](docs/screenshots/07_collection.png)
 ![شناخت رقبا](docs/screenshots/20_rivals.png)
+
+## رفع باگ نسخهٔ ۱٫۰٫۲
+
+- **اسکرول لمسی در همهٔ صفحه‌ها درست شد:** در گودو ۴٫۸ اسکرول‌کانتینر کشیدن انگشت را خودش می‌فهمد،
+  ولی کارت‌ها و جعبه‌های داخل آن لمس را نگه می‌داشتند و به اسکرول نمی‌رسیدند. حالا محتوای همهٔ
+  اسکرول‌ها (منو، فصل‌ها و دستاوردها، کلکسیون، فروشگاه، رقبا، لیست رقبای حراج، نتیجه و خلاصهٔ
+  دور، آموزش و راهنما) با کشیدن انگشت جابه‌جا می‌شود. دکمه‌ها و کارت‌های کلکسیون همچنان با لمس
+  ساده کار می‌کنند و اگر انگشت کشیده شود، کلیک لغو می‌شود.
+- **تست لمس:** `tools/scroll_test.tscn` با لمس و کشیدن انگشت شبیه‌سازی‌شده همهٔ اسکرول‌ها و دکمه‌ها
+  را آزمایش می‌کند.
 
 ## تازه در نسخهٔ ۱٫۰٫۰
 
@@ -52,8 +62,8 @@
   (`tools/bot.tscn`) صحنهٔ واقعی حراج را بازی می‌کند: سیاست معمولی هر ۱۰ فصل را در ۸۰ دور و
   ماهر در ۱۰۲ دور تمام کرد (بدون خطا و بدون ورشکستگی)؛ تازه‌کار همان اوایل گیر می‌کند، چون
   بی‌خیال شدن و ابزار را بلد نیست.
-- **خروجی ریلیز:** نسخهٔ ۱٫۰٫۱ با کلید ریلیز واقعی امضا شده (versionCode 101، امضای v1+v2+v3)
-  و APK در GitHub Release با برچسب `v1.0.1` پیوست است.
+- **خروجی ریلیز:** نسخهٔ ۱٫۰٫۲ با کلید ریلیز واقعی امضا شده (versionCode 102، امضای v1+v2+v3)
+  و APK در GitHub Release با برچسب `v1.0.2` پیوست است.
 
 ## راهنمای کوتاه بازی
 
@@ -127,11 +137,13 @@
 - `scripts/` — منطق بازی: `game_state.gd` (اتولود حالت و ذخیره)، `auction.gd` (حراج و نتیجه)،
   `rivals.gd`/`rivals_page.gd`، `chapters.gd`، `main_menu.gd`، `shop.gd`، `collection.gd`،
   `progress.gd`، `backdrop.gd` (پس‌زمینهٔ اختصاصی)، `lot_art.gd`/`item_art.gd` (نقاشی برداری
-  ظرف‌ها و آیتم‌ها)، `fmt.gd` (اعداد فارسی)، `sfx.gd`، `safe_area.gd`.
+  ظرف‌ها و آیتم‌ها)، `fmt.gd` (اعداد فارسی)، `sfx.gd`، `safe_area.gd`، `scroll_fix.gd`
+  (درست‌کردن اسکرول لمسی)، `scroll_click.gd` (کارت لمس‌شدنی داخل اسکرول).
 - `scenes/` — صحنه‌های Godot؛ `data/items.json` — ۱۲۰ آیتم؛ `ui/theme.tres` — تم رابط کاربری.
 - `assets/` — فونت وزیرمتن، موسیقی و افکت‌ها؛ `icon.svg` — آیکون برنامه.
 - `tools/` — ابزارهای توسعه (در خروجی APK نیستند):
   - `test.tscn` — تست خودکار کامل (داده، فصل‌ها، فروش، مکانیک‌ها، ذخیره، حراج و UI).
+  - `scroll_test.tscn` — تست اسکرول لمسی همهٔ صفحه‌ها با لمس و کشیدن شبیه‌سازی‌شده.
   - `bot.tscn` — ربات بازیکن با سه سیاست (`BOT_POLICY=novice|normal|sharp`).
   - `shots.tscn` — اسکرین‌شات از صحنه‌ها (خروجی در `/tmp/haraj_shots`).
   - `build_theme.gd` — بازسازی `ui/theme.tres`؛ `gen_music.py`/`gen_sfx.py` — ساخت صداها.
@@ -145,6 +157,9 @@
 # تست خودکار (تست رابط کاربری به صورت headless اجرا می‌شود)
 XDG_DATA_HOME=/tmp/haraj_test godot --headless --path . res://tools/test.tscn
 
+# تست اسکرول لمسی همهٔ صفحه‌ها
+XDG_DATA_HOME=/tmp/haraj_test godot --headless --path . res://tools/scroll_test.tscn
+
 # ربات بازیکن
 XDG_DATA_HOME=/tmp/haraj_bot BOT_POLICY=normal BOT_ROUNDS=120 BOT_SEED=3 \
   godot --headless --path . res://tools/bot.tscn
@@ -154,20 +169,20 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/path/to/haraj-release.keystore
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER=haraj
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD='***'
 godot --headless --path . --import
-godot --headless --path . --export-release "Android" release/haraj-1.0.1.apk
+godot --headless --path . --export-release "Android" release/haraj-1.0.2.apk
 ```
 
 ## امضای ریلیز
 
-- پریست خروجی `Android` در `export_presets.cfg` است: بستهٔ `ir.ruvya.haraj`، versionCode 101،
-  version/name `1.0.1`، معماری‌های arm64-v8a و armeabi-v7a.
+- پریست خروجی `Android` در `export_presets.cfg` است: بستهٔ `ir.ruvya.haraj`، versionCode 102،
+  version/name `1.0.2`، معماری‌های arm64-v8a و armeabi-v7a.
 - فایل کلید (`*.keystore`/`*.jks`) و پوشهٔ `release-signing/` در `.gitignore` هستند و هرگز در
   مخزن قرار نمی‌گیرند. رمز کلید فقط در فایل محلی `release-signing/README.txt` (بیرون از مخزن)
   و در متغیرهای محیطی زمان ساخت نگه داشته می‌شود.
 - **مهم:** فایل `release-signing/haraj-release.keystore` را برای به‌روزرسانی‌های بعدی نگه دار؛
-  بدون همان کلید، نسخهٔ تازه روی نسخهٔ نصب‌شدهٔ ۱٫۰٫۰ نصب نمی‌شود.
-- بررسی امضا: `apksigner verify --print-certs release/haraj-1.0.1.apk`،
-  `unzip -t release/haraj-1.0.1.apk` و `aapt2 dump badging release/haraj-1.0.1.apk`.
+  بدون همان کلید، نسخهٔ تازه روی نسخهٔ نصب‌شدهٔ ۱٫۰٫۱ نصب نمی‌شود.
+- بررسی امضا: `apksigner verify --print-certs release/haraj-1.0.2.apk`،
+  `unzip -t release/haraj-1.0.2.apk` و `aapt2 dump badging release/haraj-1.0.2.apk`.
 
 ## مجوز و مالکیت
 

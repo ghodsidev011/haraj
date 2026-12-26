@@ -75,6 +75,7 @@ const CONFETTI_COLORS := [
 @onready var _step_label: Label = %StepLabel
 @onready var _base_label: Label = %BaseLabel
 @onready var _rivals_list: VBoxContainer = %RivalsList
+@onready var _rivals_scroll: ScrollContainer = $Main/Column/PriceCard/PriceLayout/RivalsScroll
 @onready var _bid_button: Button = %BidButton
 @onready var _pass_button: Button = %PassButton
 
@@ -105,6 +106,8 @@ var _why_list: VBoxContainer
 
 var _summary_overlay: Control
 var _summary_lines: VBoxContainer
+var _result_scroll: ScrollContainer
+var _summary_scroll: ScrollContainer
 var _summary_total: Label
 var _summary_note: Label
 var _summary_next_button: Button
@@ -736,6 +739,7 @@ func _refresh_bidding_ui() -> void:
 	_clear_children(_rivals_list)
 	for rival in rivals:
 		_rivals_list.add_child(_make_rival_row(rival))
+	ScrollFix.apply(_rivals_scroll)
 
 
 func _pop_price() -> void:
@@ -1099,6 +1103,7 @@ func _populate_result(lot: Dictionary, win: bool, winner: Variant) -> void:
 		if bool(near.get("is_near", false)):
 			_sale_hint.visible = true
 			_sale_hint.text = "فقط %s تومان کم آورده بودی! پس‌انداز بیشتر یا بی‌خیال شدنِ زودتر، ضرر را کم می‌کند." % Fmt.money(int(near["shortfall"]))
+	ScrollFix.apply(_result_scroll)
 
 
 ## کادر «چرا؟»: بعد از باخت یا خرید لات خراب، سرنخ‌ها را روشن توضیح می‌دهد.
@@ -1425,6 +1430,7 @@ func _show_summary() -> void:
 		else:
 			_summary_note.text = "بلیطت تمام شد. از فروشگاه بلیط بخر یا صبر کن تا بلیط بعدی بیاید."
 		_summary_shop_button.visible = true
+	ScrollFix.apply(_summary_scroll)
 
 
 func _on_summary_next_pressed() -> void:
@@ -1564,6 +1570,7 @@ func _build_result_overlay() -> void:
 
 	# نتیجه در یک اسکرول است تا روی گوشی‌های کوچک هیچ دکمه یا متنی بیرون نماند.
 	var scroll := ScrollContainer.new()
+	_result_scroll = scroll
 	_result_overlay.add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1727,6 +1734,7 @@ func _build_result_overlay() -> void:
 	_next_button = _make_button("لات بعدی", &"PrimaryButton", Vector2(0, 62))
 	_next_button.pressed.connect(_on_next_pressed)
 	body.add_child(_next_button)
+	ScrollFix.apply(scroll)
 
 
 func _build_summary_overlay() -> void:
@@ -1737,6 +1745,7 @@ func _build_summary_overlay() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var scroll := ScrollContainer.new()
+	_summary_scroll = scroll
 	_summary_overlay.add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1785,6 +1794,7 @@ func _build_summary_overlay() -> void:
 	menu_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu_button.pressed.connect(_on_summary_menu_pressed)
 	row.add_child(menu_button)
+	ScrollFix.apply(scroll)
 
 
 # ============================================================ کمک‌کننده‌های رابط

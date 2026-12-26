@@ -79,6 +79,7 @@ func _refresh_products() -> void:
 		child.queue_free()
 	for product in GameState.PRODUCTS:
 		_products_list.add_child(_make_product_card(product))
+	ScrollFix.apply($Content/Column/Scroll)
 
 
 func _make_product_card(product: Dictionary) -> Control:

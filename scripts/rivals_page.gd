@@ -39,6 +39,7 @@ func _refresh() -> void:
 		child.queue_free()
 	for persona in ORDER:
 		%List.add_child(_build_card(persona))
+	ScrollFix.apply($Content/Column/Scroll)
 
 
 func _cap_percent(persona: String) -> String:

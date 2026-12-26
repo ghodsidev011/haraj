@@ -69,6 +69,7 @@ func _refresh() -> void:
 		_list.add_child(_build_achievements_summary(done_count))
 		for def in GameState.ACHIEVEMENTS:
 			_list.add_child(_build_achievement_card(def))
+	ScrollFix.apply($Content/Column/Scroll)
 
 
 # ------------------------------------------------------------ فصل‌ها

@@ -88,6 +88,7 @@ func _refresh() -> void:
 		child.queue_free()
 	for item in list:
 		_grid.add_child(_make_cell(item))
+	ScrollFix.apply($Content/Column/Scroll)
 
 
 func _compare_items(a: Dictionary, b: Dictionary) -> bool:
@@ -107,11 +108,10 @@ func _make_cell(item: Dictionary) -> Control:
 	var owned_count := GameState.owned_count(str(item["id"]))
 	var owned := owned_count > 0
 
-	var cell := PanelContainer.new()
+	var cell := ScrollClick.new()
 	cell.theme_type_variation = &"Card"
 	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cell.mouse_filter = Control.MOUSE_FILTER_STOP
-	cell.gui_input.connect(_on_cell_input.bind(item))
+	cell.clicked.connect(_open_detail.bind(item))
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -164,13 +164,6 @@ func _make_cell(item: Dictionary) -> Control:
 		count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(count_label)
 	return cell
-
-
-func _on_cell_input(event: InputEvent, item: Dictionary) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_open_detail(item)
-	elif event is InputEventScreenTouch and event.pressed:
-		_open_detail(item)
 
 
 func _open_detail(item: Dictionary) -> void:

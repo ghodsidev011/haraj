@@ -184,6 +184,7 @@ func _refresh_chapter() -> void:
 		ready.add_theme_color_override("font_color", GOLD_TEXT)
 		ready.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_chapter_goals.add_child(ready)
+	ScrollFix.apply($Scroll)
 
 
 # ------------------------------------------------------------ سفارش مشتری‌ها
@@ -255,6 +256,7 @@ func _refresh_orders() -> void:
 		bonus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(bonus)
 		_orders_list.add_child(row)
+	ScrollFix.apply($Scroll)
 
 
 # ------------------------------------------------------------ رقیب همیشگی
@@ -293,6 +295,7 @@ func _refresh_missions() -> void:
 		child.queue_free()
 	for i in GameState.missions.size():
 		_missions_list.add_child(_build_mission_row(i))
+	ScrollFix.apply($Scroll)
 
 
 func _build_mission_row(index: int) -> Control:
@@ -501,6 +504,7 @@ func _show_tutorial() -> void:
 	var learn := _make_button("بیشتر یاد بگیر (راهنما)", &"GhostButton", Vector2(0, 58))
 	learn.pressed.connect(_on_help_pressed)
 	layout.add_child(learn)
+	ScrollFix.apply(scroll)
 
 
 func _make_tutorial_row(title: String, body: String) -> Control:
@@ -586,6 +590,7 @@ func _on_help_pressed() -> void:
 	var close := _make_button("فهمیدم", &"PrimaryButton", Vector2(0, 68))
 	close.pressed.connect(_close_overlay)
 	layout.add_child(close)
+	ScrollFix.apply(scroll)
 
 
 const HELP_SECTIONS := [
